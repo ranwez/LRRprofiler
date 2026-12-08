@@ -95,15 +95,16 @@ echo "    HMMER search mode: $LRRPROFILER_HMMSEARCH_FILTER"
 MAIN=$(pwd)
 SCRIPT=${LG_SCRIPT}
 
-LRRPROFILER_TMP=$MAIN/tmp_LRRprofiler_$(date +'%Y%m%d_%H%M%S')
-export LRRPROFILER_TMP
-mkdir $LRRPROFILER_TMP
+export LRRPROFILER_RESDIR="$MAIN/Res_$NAME"
 
-LRRPROFILER_RESDIR=$MAIN/Res_$NAME
-export LRRPROFILER_RESDIR
-if [[ ! -e $LRRPROFILER_RESDIR ]];then
-    mkdir $LRRPROFILER_RESDIR
+if ! mkdir "$LRRPROFILER_RESDIR"; then
+    echo "ERROR: Cannot create results directory: $LRRPROFILER_RESDIR" >&2
+    echo "Use a different job name or move the existing results." >&2
+    exit 1
 fi
+
+export LRRPROFILER_TMP
+LRRPROFILER_TMP=$(mktemp -d "$MAIN/tmp_LRRprofiler_XXXXXXXX")
 
 #========================================================
 #                       SCRIPT
@@ -118,11 +119,7 @@ echo "-----------------------"
 echo "  STEP 0 : running iTAK"
 echo -e "-----------------------\n"
 
-if [[ ! -e $LRRPROFILER_RESDIR/Res_step0_itak ]];then
-  $SCRIPT/LRRprofiler_step0_itak.sh $PROTEOME $NAME
-else
-  echo -e "Found iTAK results; skipping step 0\n"
-fi
+"$SCRIPT/LRRprofiler_step0_itak.sh" "$PROTEOME" "$NAME"
 
 ## STEP 1 : Refining Profiles
 ##--------------------------------------------
@@ -144,27 +141,23 @@ else
     # A. LRR-RLK
     if [[ ! -s "$LRRPROFILER_TMP/ListeKinase.txt" ]]; then
         echo "No kinase candidates; skipping LRR-RLK profile refinement"
-    elif [[ ! -e "$LRRPROFILER_RESDIR/Res_step1/LRR_kinase_$NAME.hmm" ]]; then
+    else
         echo -e "Running step 1 for LRR-RLK motifs"
         gawk '{if(NR==FNR){P[">"$1]=1}else{if($1~/>/){if(P[$1]==1){pr=1}else{pr=0}};if(pr==1){print}}}' $LRRPROFILER_TMP/ListeKinase.txt $PROTEOME > $LRRPROFILER_TMP/subproteome_kinase.fasta
         $SCRIPT/LRRprofiler_step1_AmelioProfil.sh --in_proteins $LRRPROFILER_TMP/subproteome_kinase.fasta --in_profile $LG_HMMlib/SMART_LRR.hmm --out_profile_name LRR_kinase_${NAME}.hmm
         cp $LRRPROFILER_TMP/ListeKinase.txt $LRRPROFILER_RESDIR/Res_step1/.
         echo "moving list ListeKinase.txt to $LRRPROFILER_RESDIR/Res_step1/ "
-    else
-        echo -e "Found profile for LRR-RLK motifs; skipping step 1 for kinase protein\n"
     fi
 
     # B. NLR
     if [[ ! -s "$LRRPROFILER_TMP/ListeNBARC.txt" ]]; then
         echo "No NB-ARC candidates; skipping LRR-NLR profile refinement"
-    elif [[ ! -e "$LRRPROFILER_RESDIR/Res_step1/LRR_NLR_${NAME}.hmm" ]]; then
+    else
         echo -e "Running step 1 for LRR-NLR motifs"
         gawk '{if(NR==FNR){P[">"$1]=1}else{if($1~/>/){if(P[$1]==1){pr=1}else{pr=0}};if(pr==1){print}}}' $LRRPROFILER_TMP/ListeNBARC.txt $PROTEOME > $LRRPROFILER_TMP/subproteome_NBARC.fasta
         $SCRIPT/LRRprofiler_step1_AmelioProfil.sh --in_proteins $LRRPROFILER_TMP/subproteome_NBARC.fasta --in_profile ${LG_HMMlib}/SMART_LRR.hmm --out_profile_name LRR_NLR_$NAME.hmm
         cp $LRRPROFILER_TMP/ListeNBARC.txt $LRRPROFILER_RESDIR/Res_step1/.
         echo "moving list ListeNBARC.txt to $LRRPROFILER_RESDIR/Res_step1/ "
-    else
-        echo -e "Found profile for LRR-NLR motifs; skipping step 1 for NB-ARC protein\n"
     fi
 fi
 
@@ -175,27 +168,23 @@ echo -e "\n--------------------------------"
 echo "  STEP 2 : Search for LRR motifs"
 echo -e "--------------------------------\n"
 
+step2_args=(--in_proteome "$PROTEOME" --name "$NAME")
 
-if [[ ! -e "$LRRPROFILER_RESDIR/Res_step2" ]]; then
-    step2_args=(--in_proteome "$PROTEOME" --name "$NAME")
+if [[ $nobuild -eq 0 ]]; then
+    rlk_profile="$LRRPROFILER_RESDIR/Res_step1/LRR_kinase_$NAME.hmm"
+    nlr_profile="$LRRPROFILER_RESDIR/Res_step1/LRR_NLR_$NAME.hmm"
 
-    if [[ $nobuild -eq 0 ]]; then
-        rlk_profile="$LRRPROFILER_RESDIR/Res_step1/LRR_kinase_$NAME.hmm"
-        nlr_profile="$LRRPROFILER_RESDIR/Res_step1/LRR_NLR_$NAME.hmm"
-
-        if [[ -s "$LRRPROFILER_TMP/ListeKinase.txt" && -f "$rlk_profile" ]]; then
-            step2_args+=(--rlk_profile "$rlk_profile")
-        fi
-
-        if [[ -s "$LRRPROFILER_TMP/ListeNBARC.txt" && -f "$nlr_profile" ]]; then
-            step2_args+=(--nlr_profile "$nlr_profile")
-        fi
+    if [[ -s "$LRRPROFILER_TMP/ListeKinase.txt" && -f "$rlk_profile" ]]; then
+        step2_args+=(--rlk_profile "$rlk_profile")
     fi
 
-    "$SCRIPT/LRRprofiler_step2_RechercheLRR.sh" "${step2_args[@]}"
-else
-    echo -e "Found results for step 2; skipping step 2\n"
+    if [[ -s "$LRRPROFILER_TMP/ListeNBARC.txt" && -f "$nlr_profile" ]]; then
+        step2_args+=(--nlr_profile "$nlr_profile")
+    fi
 fi
+
+"$SCRIPT/LRRprofiler_step2_RechercheLRR.sh" "${step2_args[@]}"
+
 
 ## STEP 3 : Sequence annotation
 ##--------------------------------------------

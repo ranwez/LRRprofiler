@@ -4,9 +4,9 @@ From: ubuntu:18.04
 %labels
     Maintainer "Johanna Girodolle"
     Authors "Celine Gottin, Vincent Ranwez"
-    Version "0.25"
+    Version "0.26"
     Description "LRRprofiler: identification and annotation of plant leucine-rich repeat receptors"
-    LRRprofilerCommit a1f9cdcbff90de3525fef754e105bc09b5b9d9d3
+    LRRprofilerCommit e730559b8485108e52a10a35913d4939c3b11229
     iTAKCommit ae4de0fc95853ac5326e82706d3b33946f4b714d
     TMHMMVersion 2.0c
 
@@ -47,11 +47,10 @@ From: ubuntu:18.04
 
     # Retrieve immutable LRRprofiler and historical iTAK source revisions.
     git clone https://github.com/ranwez/LRRprofiler.git /opt/LRRprofiler
-    git -C /opt/LRRprofiler checkout --detach a1f9cdcbff90de3525fef754e105bc09b5b9d9d3
+    git -C /opt/LRRprofiler checkout --detach e730559b8485108e52a10a35913d4939c3b11229
     git clone https://github.com/kentnf/iTAK.git /opt/iTAK
     git -C /opt/iTAK checkout --detach ae4de0fc95853ac5326e82706d3b33946f4b714d
     test "$(git hash-object /opt/iTAK/iTAK.pl)" = f8070b1cb162a452863a598503625599ce5a8e08
-    chmod +x /opt/LRRprofiler/src/*.sh
     chmod +x /opt/iTAK/bin/hmmscan /opt/iTAK/bin/hmmpress
 
     # Generate the required HMMER indexes before sealing the SIF.
@@ -61,7 +60,7 @@ From: ubuntu:18.04
     perl /opt/iTAK/iTAK.pl -p 1 test_seq
     test -s test_seq_output/shiu_alignment.txt
     cd /
-    rm -rf /opt/itak-test /opt/LRRprofiler/.git /opt/iTAK/.git
+    rm -rf /opt/itak-test
 
     # TMHMM 2.0c is distributed under a separate licence.
     # Supply an archive containing the working x86-64 Linux decoder.
@@ -88,7 +87,7 @@ From: ubuntu:18.04
     set -eu
     export PATH="/usr/local/bin:/opt/pixi/.pixi/envs/default/bin:$PATH"
 
-    for exe in python3 perl gawk hmmsearch hmmbuild mafft blastp makeblastdb; do
+    for exe in python3 perl gawk git hmmsearch hmmbuild hmmconvert mafft blastp makeblastdb; do
         command -v "$exe" > /dev/null
     done
 
@@ -103,6 +102,9 @@ From: ubuntu:18.04
     test -s /opt/iTAK/database/Plant_Pkinase_fam.hmm.h3i
     test -s /opt/LRRprofiler/HMM_lib/SMART_LRR.hmm
     python3 /opt/LRRprofiler/src/generate_report.py --help > /dev/null
+    python3 /opt/LRRprofiler/src/write_manifest.py --help > /dev/null
+    git -c safe.directory=/opt/LRRprofiler \
+        -C /opt/LRRprofiler rev-parse --verify HEAD > /dev/null
 
     # Run this functional test on native HPC Linux, not WSL.
     # The TMHMM wrapper can return success without producing predictions.

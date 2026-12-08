@@ -189,9 +189,30 @@ gawk -F";" 'BEGIN{OFS=";"}{if($2~/NB-ARC/){print($1,"NLR")}else{if($2~/Fbox/ || 
 gawk -F";" 'BEGIN{OFS=";"}{if(NR==FNR){if($2~/LRR/){LRR[$1]++;if($2~/LRR_PS/){PS[$1]++}else{if($2~/LRR_NLR/){NLR[$1]++}}}}else{pct=(LRR[$1] > 0 ? PS[$1]/LRR[$1] : 0);if(pct>0.65 && PS[$1]>13){print($1,"RLP")}else{print($1,"other")}}}' LRR_domains_filtered.csv putativeRLP.tmp >> LRR_classification.tmp
 
 
-## Add number of identified LRR
+## Count LRR motifs and exclude proteins without any remaining motif
 
-gawk -F"[; ]" 'BEGIN{OFS=";"}{if(NR==FNR){if($2~/LRR/ || $2~/BLAST/){P[$1]++}}else{print($1,$2,P[$1])}}' LRR_domains_filtered.csv LRR_classification.tmp > LRR_classification.csv
+gawk -F';' '
+    BEGIN { OFS = ";" }
+    FILENAME == ARGV[1] {
+        if ($2 ~ /LRR|BLAST/) counts[$1]++
+        next
+    }
+    counts[$1] > 0 {
+        print $1, $2, counts[$1]
+    }
+' LRR_domains_filtered.csv LRR_classification.tmp > LRR_classification.csv
+
+## Retain domain annotations of classified LRR proteins only
+
+gawk -F';' '
+    FILENAME == ARGV[1] {
+        keep[$1] = 1
+        next
+    }
+    $1 in keep
+' LRR_classification.csv LRR_domains_filtered.csv > LRR_domains_filtered.tmp
+
+mv LRR_domains_filtered.tmp LRR_domains_filtered.csv
 
 
 ## f. Export classification and domain annotations

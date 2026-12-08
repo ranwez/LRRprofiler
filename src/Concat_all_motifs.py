@@ -14,7 +14,6 @@ Created on Mon Apr 29 17:11:37 2019
 
 import argparse
 import os
-import re
 from Bio import SeqIO
 import ProteinDataClass as PDC
 import csv
@@ -52,7 +51,7 @@ fileList = sorted(os.listdir(myDir))
 
 ## File LRR
 for files in fileList :
-    if(re.search(".csv",files)!=None):
+    if files.endswith(".csv"):
         #csvFile="%s/%s"%(myDir,files)
         #csv_file=open(csvFile, mode='r')
         csv_file = open(os.path.join(myDir, files), mode="r")

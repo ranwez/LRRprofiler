@@ -158,13 +158,18 @@ echo -e "\n\n"
 PROFILE_DIR="$LRRPROFILER_RESDIR/Res_step1"
 mkdir "$PROFILE_DIR"
 
+rlk_input=""
+nlr_input=""
+
 if [[ -n "$rlk_profile" ]]; then
-    cp -- "$rlk_profile" "$PROFILE_DIR/${rlk_name}.hmm"
+    rlk_input=$(readlink -f -- "$rlk_profile")
+    cp -- "$rlk_input" "$PROFILE_DIR/${rlk_name}.hmm"
     rlk_profile="$PROFILE_DIR/${rlk_name}.hmm"
 fi
 
 if [[ -n "$nlr_profile" ]]; then
-    cp -- "$nlr_profile" "$PROFILE_DIR/${nlr_name}.hmm"
+    nlr_input=$(readlink -f -- "$nlr_profile")
+    cp -- "$nlr_input" "$PROFILE_DIR/${nlr_name}.hmm"
     nlr_profile="$PROFILE_DIR/${nlr_name}.hmm"
 fi
 
@@ -284,6 +289,27 @@ else
     echo "Profile refinement completed. Skipping steps 2 and 3."
     echo "Profile directory: $PROFILE_DIR"
 fi
+
+
+## Write reproducibility manifest
+##--------------------------------------------
+
+python3 "$SCRIPT/write_manifest.py" \
+    --name "$NAME" \
+    --proteome "$PROTEOME" \
+    --hmm-lib "$LG_HMMlib" \
+    --hmmsearch-filter="$LRRPROFILER_HMMSEARCH_FILTER" \
+    --nobuild "$nobuild" \
+    --refine-only "$refine_only" \
+    --dev "$devopt" \
+    --rlk-input="$rlk_input" \
+    --nlr-input="$nlr_input" \
+    --rlk-profile="$rlk_profile" \
+    --nlr-profile="$nlr_profile" \
+    --rlk-candidates "$LRRPROFILER_TMP/ListeKinase.txt" \
+    --nlr-candidates "$LRRPROFILER_TMP/ListeNBARC.txt" \
+    --output "$LRRPROFILER_RESDIR/manifest.json"
+
 
 ## cleaning
 ##-------------------------------

@@ -195,7 +195,7 @@ gawk -F";" 'BEGIN{OFS=";"}{
 gawk 'BEGIN{OFS=";";prot="";seq=""}{if($1~/^>/){if(prot!=""){sub(/\*$/, "", seq);print(prot,seq)};sub(/^>/, "", $1);prot=$1;seq=""}else{seq=seq""$1}}END{if(prot!=""){sub(/\*$/, "", seq);print(prot,seq)}}' "$PROTEOME" | gawk -F";" 'BEGIN{OFS=";"}{if(NR==FNR){SEQ[$1]=$2}else{if($3=="end"){end=length(SEQ[$1]);string=substr(SEQ[$1],$2);}else{string=substr(SEQ[$1],$2,$3-$2+1);end=$3};if(end-$2>10){print(">"$1";"$2";"end"\n"string)}}}' - extraLRR_dom.tmp > extraLRR_regions.fasta
 
 # Create fasta for blast database
-cat LRR_${NAME}_interLRR.fasta extraLRR_regions.fasta > ${NAME}_noLRR_regions.fasta
+awk '/^>/{keep = !seen[$0]++} keep' "LRR_${NAME}_interLRR.fasta" extraLRR_regions.fasta > "${NAME}_noLRR_regions.fasta"
 
 # Select LRR motifs with eval<5 for query file
 gawk -F";" 'BEGIN{OFS=";"}NR>1{if($2!~/interLRR/ && $7<=5 && $6>=20 && $6<=26){print(">"$1,$4,$5);print($8)}}' LRR_${NAME}_ALLMOTIFS_init.csv > ${NAME}_LRR_seq.fasta

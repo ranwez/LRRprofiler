@@ -4,9 +4,9 @@ From: ubuntu:18.04
 %labels
     Maintainer "Johanna Girodolle"
     Authors "Celine Gottin, Vincent Ranwez"
-    Version "0.26"
+    Version "0.27"
     Description "LRRprofiler: identification and annotation of plant leucine-rich repeat receptors"
-    LRRprofilerCommit e730559b8485108e52a10a35913d4939c3b11229
+    LRRprofilerCommit 539cc14da79ab22504d8bec0ce72eceb250b6b79
     iTAKCommit ae4de0fc95853ac5326e82706d3b33946f4b714d
     TMHMMVersion 2.0c
 
@@ -47,7 +47,7 @@ From: ubuntu:18.04
 
     # Retrieve immutable LRRprofiler and historical iTAK source revisions.
     git clone https://github.com/ranwez/LRRprofiler.git /opt/LRRprofiler
-    git -C /opt/LRRprofiler checkout --detach e730559b8485108e52a10a35913d4939c3b11229
+    git -C /opt/LRRprofiler checkout --detach 539cc14da79ab22504d8bec0ce72eceb250b6b79
     git clone https://github.com/kentnf/iTAK.git /opt/iTAK
     git -C /opt/iTAK checkout --detach ae4de0fc95853ac5326e82706d3b33946f4b714d
     test "$(git hash-object /opt/iTAK/iTAK.pl)" = f8070b1cb162a452863a598503625599ce5a8e08

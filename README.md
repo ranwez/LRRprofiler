@@ -19,10 +19,10 @@ The program uses several external tools and databases:
 
 LRRprofiler Singularity/Apptainer containers are available on the [GitHub Container Registry (GHCR)](https://github.com/JohGi?tab=packages). They can be downloaded directly using Apptainer or Singularity with the `oras://` protocol.
 
-**Latest version (0.26):**
+**Latest version (0.27):**
 
 ```bash
-apptainer pull LRRprofiler_0.26.sif oras://ghcr.io/johgi/lrrprofiler:0.26
+apptainer pull LRRprofiler_0.27.sif oras://ghcr.io/johgi/lrrprofiler:0.27
 ```
 
 ### Usage
@@ -30,7 +30,7 @@ apptainer pull LRRprofiler_0.26.sif oras://ghcr.io/johgi/lrrprofiler:0.26
 LRRprofiler can be run using Apptainer (or Singularity):
 
 ```bash
-apptainer run LRRprofiler_0.26.sif \
+apptainer run LRRprofiler_0.27.sif \
     --in_proteome <fastafile> \
     --name <jobname> \
     [--dev] [--nobuild] [--max] \
@@ -42,7 +42,7 @@ apptainer run LRRprofiler_0.26.sif \
 For example, using the provided Arabidopsis thaliana proteome:
 
 ```bash
-apptainer run LRRprofiler_0.26.sif \
+apptainer run LRRprofiler_0.27.sif \
     --in_proteome /opt/LRRprofiler/example/Arabidopsis_Thaliana_reviewed_proteom_SwissProt_05-2020.fasta \
     --name ARATH
 ```
@@ -82,7 +82,7 @@ Providing an external profile disables refinement only for the corresponding pro
 For example, to reuse profiles refined on a reference proteome:
 
 ``` bash
-apptainer run LRRprofiler_0.26.sif \
+apptainer run LRRprofiler_0.27.sif \
     --in_proteome target.fasta \
     --name TARGET \
     --rlk_profile Res_REF/Res_step1/LRR_kinase_REF.hmm \
